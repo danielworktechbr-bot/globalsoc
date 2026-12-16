@@ -20,9 +20,9 @@ jobs:
         with: {python-version: "3.12"}
       - run: pip install -e ".[test,postgres]"
       # Suíte completa contra SQLite (fallback)
-      - run: python -m unittest discover -s tests -v
+      - run: PYTHONPATH=backend python -m unittest discover -s tests -v
       # Mesma suíte com integração PostgreSQL real
-      - run: python -m unittest discover -s tests -v
+      - run: PYTHONPATH=backend python -m unittest discover -s tests -v
         env:
           GLOBALSOC_TEST_DATABASE_URL: postgresql://globalsoc:ci-only-password@localhost:5432/globalsoc_test
       - run: python -m compileall backend
