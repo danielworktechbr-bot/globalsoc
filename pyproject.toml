@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+[project]
+name = "globalsoc"
+version = "0.4.0"
+description = "Global Security Intelligence & Predictive Analysis Platform (defensive OSINT)"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.110,<1",
+    "uvicorn>=0.29,<1",
+]
+[project.optional-dependencies]
+# PostgreSQL (ver docs/postgresql.md): com DATABASE_URL definido é o
+# backend de persistência; sem ele, SQLite continua o fallback.
+postgres = ["psycopg[binary]>=3.1,<4"]
+test = ["httpx>=0.27,<1"]
+[project.scripts]
+globalsoc = "globalsoc.cli:main"
+[tool.setuptools]
+package-dir = {"" = "backend"}
+[tool.setuptools.packages.find]
+where = ["backend"]

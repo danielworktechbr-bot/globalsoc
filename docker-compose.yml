@@ -1,0 +1,30 @@
+services:
+  globalsoc:
+    build: .
+    ports: ["8000:8000"]
+    volumes: ["globalsoc-data:/data"]
+    environment:
+      GLOBALSOC_DB: /data/globalsoc.db
+      # Vazio (padrão) = SQLite. No perfil postgres, defina DATABASE_URL
+      # no .env apontando para o serviço postgres, ex.:
+      # DATABASE_URL=postgresql://globalsoc:SENHA@postgres:5432/globalsoc
+      DATABASE_URL: ${DATABASE_URL:-}
+  # PostgreSQL (perfil "postgres"): sobe com
+  #   docker compose --profile postgres up --build
+  # e a aplicação usa o banco se DATABASE_URL estiver definido no .env.
+  # Ver docs/postgresql.md.
+  postgres:
+    image: postgres:16-alpine
+    profiles: ["postgres"]
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-globalsoc}
+      POSTGRES_USER: ${POSTGRES_USER:-globalsoc}
+      # Sem valor padrão: defina no .env local (nunca commitar segredo).
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env}
+    volumes: ["globalsoc-postgres:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-globalsoc}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+volumes: {globalsoc-data: {}, globalsoc-postgres: {}}
