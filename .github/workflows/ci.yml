@@ -1,8 +1,24 @@
 name: CI
-on: [push, pull_request]
+
+"on":
+  push:
+  pull_request:
+  workflow_dispatch:
+
+# Permissões mínimas: o CI só lê o repositório.
+permissions:
+  contents: read
+
+# Cancela execuções antigas da mesma ref quando um push novo chega.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
+    name: Testes (SQLite + PostgreSQL), compilação e auditoria
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     services:
       postgres:
         image: postgres:16-alpine
@@ -15,16 +31,41 @@ jobs:
           --health-cmd "pg_isready -U globalsoc"
           --health-interval 5s --health-timeout 3s --health-retries 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: {python-version: "3.12"}
-      - run: pip install -e ".[test,postgres]"
-      # Suíte completa contra SQLite (fallback)
-      - run: PYTHONPATH=backend python -m unittest discover -s tests -v
-      # Mesma suíte com integração PostgreSQL real
-      - run: PYTHONPATH=backend python -m unittest discover -s tests -v
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            pyproject.toml
+            requirements.txt
+
+      # pip atualizado é obrigatório: pip-audit audita o ambiente inteiro,
+      # incluindo o próprio pip — pip antigo reprova o CI por CVE do pip,
+      # não do projeto (causa raiz confirmada na auditoria de 17/12/2026).
+      - name: Atualizar pip
+        run: python -m pip install --upgrade pip
+
+      - name: Instalar projeto (extras test + postgres)
+        run: pip install -e ".[test,postgres]"
+
+      - name: Testes contra SQLite (fallback)
+        run: PYTHONPATH=backend python -m unittest discover -s tests -v
+
+      - name: Testes com PostgreSQL real
+        run: PYTHONPATH=backend python -m unittest discover -s tests -v
         env:
           GLOBALSOC_TEST_DATABASE_URL: postgresql://globalsoc:ci-only-password@localhost:5432/globalsoc_test
-      - run: python -m compileall backend
-      # Auditoria de dependências (falha se houver CVE conhecida)
-      - run: pip install pip-audit && pip-audit
+
+      - name: Compilação Python
+        run: python -m compileall backend
+
+      # Auditoria de dependências: falha se houver CVE conhecida.
+      # Não remover nem ignorar erros para "passar" o CI.
+      - name: Auditoria de dependências (pip-audit)
+        run: |
+          pip install pip-audit
+          pip-audit
