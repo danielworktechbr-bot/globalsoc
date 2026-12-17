@@ -1,145 +1,105 @@
 # GlobalSOC — Threat Intelligence defensivo, com evidência
 
-**Da fonte pública à decisão de remediação: o que corrigir primeiro, por quê — e o que ainda não sabemos.**
+**Da fonte pública à decisão de remediação: o que corrigir primeiro, por quê — e com qual incerteza.**
 
-O GlobalSOC é um centro de inteligência cibernética **defensivo**, baseado em fontes públicas (OSINT/CTI). Ele coleta, normaliza, deduplica e correlaciona CVEs entre fontes e prioriza vulnerabilidades com evidências explicáveis — para que times de segurança gastem o tempo corrigindo o risco certo, e não triando ruído.
+Centro de inteligência cibernética **defensivo** baseado em fontes públicas (OSINT/CTI), com globo 3D, padrões de ataque e defesa anti-bomber. Coleta, normaliza, deduplica e correlaciona CVEs entre fontes e prioriza vulnerabilidades com evidências explicáveis — para o time corrigir o risco certo, em vez de triar ruído.
 
 > **Honesto por desenho:** cobertura real = fontes operacionais listadas no Source Observatory.
-> O GlobalSOC **não** monitora toda a internet e não inventa dados: sem coleta, o dashboard mostra estado vazio.
-
-## O problema
-
-Advisories, catálogos de exploração e scores chegam de dezenas de fontes, em formatos diferentes e sem dizer o que fazer primeiro. O GlobalSOC junta essas peças em uma fila de prioridade **P0–P3** sustentada por sinais verificáveis — exploração conhecida (KEV), probabilidade de exploração (EPSS) e severidade (CVSS) — em vez de uma lista infinita ordenada só por gravidade teórica.
+> O GlobalSOC **não** monitora toda a internet. Sem coleta, o dashboard mostra estado vazio — sem dado inventado.
 
 ## Números que importam
 
-| Indicador | Hoje (v0.4.0) |
+| Indicador | Hoje |
 |---|---|
 | Fontes cadastradas | **42** |
 | Fontes operacionais (conector implementado e testado) | **12** |
-| Padrões de ataque detectados | **8** |
+| Padrões de ataque classificados | **8** |
 | Testes automatizados | **63** |
-| Prioridade de remediação | **P0–P3** (KEV + EPSS + CVSS) |
-| Interface | PT/EN |
-| Stack | FastAPI + PostgreSQL (SQLite como fallback local) |
+| Prioridade de remediação | **P0–P3** (KEV + EPSS + CVSS + diversidade de fontes + ransomware) |
+| Stack | **FastAPI + PostgreSQL** (SQLite como fallback) |
+| Interface | Dashboard PT/EN |
 
 ## Por que o GlobalSOC é diferente
 
-- **Sem dado inventado.** O que não foi coletado aparece como vazio — nunca como número plausível.
-- **Cobertura declarada, não prometida.** 42 fontes estão cadastradas; só as 12 operacionais contam como cobertura, e o Source Observatory mostra quais são.
-- **Globo honesto.** O globo 3D usa apenas IPs de origem reais do DShield (SANS ISC), com geolocalização por país. Sem coleta, ele fica vazio — sem arcos decorativos nem "ataques" simulados.
-- **Decisão explicável.** Cada prioridade P0–P3 vem dos sinais que a geraram (KEV, EPSS, CVSS), não de uma caixa-preta.
-- **Roadmap separado do entregue.** O que está em avaliação ou planejado é rotulado como tal (veja o roadmap) — nada de recurso futuro vendido como presente.
+- **Sem dado inventado.** Sem coleta, estado vazio; sem arcos decorativos no globo; sem recurso futuro vendido como presente.
+- **Cobertura declarada, não prometida.** 42 fontes cadastradas, 12 operacionais — e o Source Observatory mostra quais são, com proveniência e estado de cada uma.
+- **Globo honesto.** Só origem–destino reportado por sensores reais (SANS ISC/DShield), sem destino publicado e sem arcos inventados.
+- **Decisão explicável.** Cada P0–P3 carrega evidências, incerteza e horizonte — não é uma caixa-preta nem uma certeza.
+- **Governança de verdade.** RBAC/MFA opt-in, auditoria encadeada por hash e políticas publicadas no repositório.
 
-## O que funciona hoje (v0.4.0)
-
-### Coleta e fontes
+## O que funciona hoje
 
 - **42 fontes cadastradas, 12 operacionais:** CISA KEV, FIRST EPSS, NVD, OSV, GitHub Advisories, CISA Advisories, CERT.br, SANS ISC, Unit 42, ESET, Kaspersky e NCSC UK.
 - Coleta real RSS/JSON/REST com allowlist anti-SSRF, timeout e teto de tamanho.
 - Normalização, deduplicação e correlação de CVEs entre fontes.
-
-### Priorização de vulnerabilidades
-
-- **KEV** (exploração conhecida), **EPSS** (probabilidade) e **CVSS** (severidade) combinados em prioridade **P0–P3**:
-
-  | Prioridade | Critério |
-  |---|---|
-  | **P0** | KEV + (EPSS ≥ 0,5 ou CVSS ≥ 9) |
-  | **P1** | KEV, ou EPSS ≥ 0,5, ou CVSS ≥ 9 |
-  | **P2** | CVSS ≥ 7 ou EPSS ≥ 0,1 |
-  | **P3** | Demais casos |
-
-- Busca e detalhe de CVE com evidências por fonte.
-
-### Visualização e padrões de ataque
-
-- **Globo 3D honesto** (DShield/SANS ISC): somente IPs de origem reais, geolocalizados por país.
-- **8 padrões de ataque** detectados sobre os dados coletados:
-
-  | # | Padrão |
-  |---|---|
-  | 1 | Exploração em massa |
-  | 2 | Exploração silenciosa |
-  | 3 | Cadeia de supply-chain |
-  | 4 | Tempestade de ransomware |
-  | 5 | Onda de zero-days |
-  | 6 | Escalada de privilégio |
-  | 7 | Alvo Brasil |
-  | 8 | Eco de botnet |
-
-### Defesa: DEXX Shield
-
-- **DEXX Shield** anti-bomber: rate-limit por IP, banimento automático e honeypot.
-
-### Governança e operação
-
-- **RBAC** com papéis `viewer` / `analyst` / `admin`.
-- **Auditoria** de ações administrativas.
+- **Priorização P0–P3** a partir de KEV (exploração conhecida), EPSS (probabilidade), CVSS (severidade), diversidade de fontes e uso em ransomware — com evidências, incerteza e horizonte. Não é certeza de exploração.
+- **Globo 3D honesto:** ataques em tempo real origem–destino reportados por sensores SANS ISC/DShield (`/api/globe`, cache de 5 min, país aproximado por registro AS; destino não publicado; sem arcos inventados).
+- **8 padrões de ataque:** DDoS, escalação de privilégio, phishing, bomber, ransomware, roubo/reuso de credenciais, exploração de vulnerabilidade e malware — com evidências, confiança, mitigação e playbook defensivo.
+- **DEXX Shield (anti-bomber):** detecta zip/decompression bomb (ZIP/TAR) sem extrair e padrão de SMS/call bomber nos seus próprios logs, com score, destino mascarado e análise em memória com tetos anti-DoS. CLI `globalsoc shield arquivo.zip` / `globalsoc shield logs.txt`, API `POST /api/shield/archive` e `POST /api/shield/logs`, e seção no dashboard. Somente defesa: não gera tráfego nem envia mensagens.
+- **Governança e segurança:** RBAC/MFA opt-in, headers/CSP, rate limiting, auditoria encadeada por hash, inventário/classificação de dados, retenção com expurgo em dry-run, controles de ataque e selo de conformidade. Políticas em `SECURITY.md`, `PRIVACY.md`, `DATA_GOVERNANCE.md`, `RESPONSIBLE_AI.md`, `THREAT_MODEL.md` e `COMPLIANCE.md`.
+- **Persistência:** PostgreSQL via `DATABASE_URL` (SQLite como fallback), com migração de publicações/vulnerabilidades/auditoria e exportação JSON/CSV.
 - Dashboard PT/EN, API REST e health check.
-- Persistência **PostgreSQL** (com `DATABASE_URL`) ou **SQLite** (fallback local).
+- **63 testes automatizados** (`unittest`).
 
 ## Arquitetura
 
 - **Backend:** FastAPI (Python), API REST.
-- **Dados:** PostgreSQL em produção; SQLite para desenvolvimento local sem configuração.
-- **Coleta:** conectores RSS/JSON/REST com allowlist anti-SSRF, timeout e limite de tamanho de resposta.
-- **Acesso:** RBAC (`viewer`/`analyst`/`admin`) e trilha de auditoria de ações administrativas.
-- **Qualidade:** **63 testes automatizados** (`unittest`).
+- **Dados:** PostgreSQL via `DATABASE_URL`; SQLite como fallback local.
+- **Coleta:** conectores RSS/JSON/REST com allowlist anti-SSRF, timeout e teto de tamanho.
+- **Acesso e trilha:** RBAC/MFA opt-in e auditoria encadeada por hash.
 
 ## Rodando localmente
 
 ```bash
-pip install -r requirements.txt
-uvicorn app.main:app --reload
+python3 -m venv .venv
+. .venv/bin/activate
+pip install -e .
+globalsoc collect
+globalsoc serve --port 8000
 ```
 
-Variáveis de ambiente principais:
-
-- `DATABASE_URL` — PostgreSQL (sem ela, usa SQLite local).
-- `ADMIN_USERNAME` / `ADMIN_PASSWORD` — administrador inicial.
-- `SESSION_SECRET` — segredo de sessão.
-
-Testes:
+Docker:
 
 ```bash
-python -m unittest discover -s tests
+docker compose up --build
+```
+
+Testes (63 testes):
+
+```bash
+python -m unittest discover -s tests -v
 ```
 
 ## API principal
 
-| Rota | Descrição |
-|---|---|
-| `GET /health` | Health check |
-| `GET /api/sources` | Fontes e estado operacional (Source Observatory) |
-| `GET /api/vulns` | Vulnerabilidades priorizadas (P0–P3) |
-| `GET /api/vulns/{cve}` | Detalhe de CVE com evidências por fonte |
-| `GET /api/globe` | Pontos do globo (IPs reais DShield) |
-| `GET /api/patterns` | Padrões de ataque detectados |
-| `POST /api/collect` | Dispara coleta (admin) |
+- `GET /api/health`
+- `GET /api/overview`
+- `GET /api/sources` (Source Observatory: proveniência e estado)
+- `GET /api/publications`
+- `GET /api/vulnerabilities`
+- `GET /api/globe`
+- `GET /api/attack-patterns`
+- `GET /api/governance`
+- `POST /api/shield/archive` e `POST /api/shield/logs` (DEXX Shield)
 
 ## Roadmap
 
-> Itens abaixo são **direção planejada**, não recursos entregues. Nada aqui deve ser lido como disponível na v0.4.0.
+> Direção planejada, **não** recurso entregue. Nada abaixo está disponível hoje, salvo onde indicado como já existente.
 
 - **Motor de decisão SSVC/BOD:** evoluir a fila P0–P3 para decisões no espírito do SSVC (Stakeholder-Specific Vulnerability Categorization) e de prazos de remediação como os das Binding Operational Directives (BOD) da CISA — decisão e prazo explícitos, não só score.
 - **Contexto de ativos:** correlacionar CVEs com os ativos e a exposição de cada organização, para priorizar pelo que ela realmente usa.
-- **Sigma/STIX:** gerar/exportar detecções Sigma e interoperar via STIX/TAXII (hoje em avaliação), para a inteligência fluir para SIEMs e plataformas parceiras.
-- **Brasil:** aprofundar o contexto brasileiro — CERT.br já é fonte operacional e o padrão "Alvo Brasil" já existe; o roadmap amplia fontes e leitura local.
-- **Mais fontes operacionais:** tirar conectores do cadastro (42) para operação (hoje 12), um a um, com teste.
-- **Operação:** persistir auditoria, agendador de coleta e testes E2E.
+- **Sigma/STIX:** gerar/exportar detecções Sigma e interoperar via STIX/TAXII, para a inteligência fluir para SIEMs e plataformas parceiras.
+- **Brasil:** aprofundar o contexto brasileiro. O CERT.br já é fonte operacional hoje; o roadmap amplia fontes e leitura local.
+- **Mais fontes operacionais:** fontes cadastradas só viram operacionais após validar licença, limites e autenticação — e testar o conector.
+- **Plataforma:** pgvector, OpenSearch, agentes delimitados e backtesting da priorização.
 
 ## Limites honestos
 
-- Cobertura = as 12 fontes operacionais; as demais 30 estão cadastradas, **não** operacionais.
+- Cobertura = as 12 fontes operacionais; as demais estão cadastradas, **não** operacionais.
 - Sem coleta, dashboard e globo mostram estado vazio — por desenho.
-- Priorização P0–P3 apoia a decisão; não substitui o julgamento do time nem garante ausência de risco.
-- STIX/TAXII está em avaliação; Sigma, SSVC/BOD e contexto de ativos são roadmap.
+- P0–P3 apoia a decisão com evidência e incerteza; não é certeza de exploração nem substitui o julgamento do time.
+- SSVC/BOD, contexto de ativos e Sigma/STIX são roadmap.
 
 ## Uso defensivo
 
-O GlobalSOC existe para **defesa**: priorizar correções, entender padrões e proteger ambientes. Não é ferramenta de ataque, exploração ou varredura ofensiva.
-
----
-
-**Status:** v0.4.0 — 42 fontes cadastradas, 12 operacionais, 8 padrões, 63 testes.
+O GlobalSOC existe para **defesa**: priorizar correções, entender padrões e proteger ambientes. Não é ferramenta de ataque, exploração ou varredura ofensiva, e o DEXX Shield não gera tráfego nem envia mensagens.
